@@ -3,243 +3,70 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Driftfield — generative flow-field studio</title>
-<meta name="description" content="Interactive generative art studio. Thousands of particles drift through a noise-driven flow field. Tweak, paint, export.">
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Driftfield</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-:root{--panel:rgba(18,18,24,.72);--border:rgba(255,255,255,.1);--text:#f0f0f5;--dim:#9a9ab0;--accent:#cf8047}
-html,body{height:100%;overflow:hidden;background:#0a0a0f;font-family:'Onest',system-ui,sans-serif;color:var(--text)}
-#stage{position:fixed;inset:0;display:block}
-.panel{position:fixed;top:1.25rem;left:1.25rem;width:270px;background:var(--panel);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:18px;padding:1.25rem;z-index:10;transition:transform .5s cubic-bezier(.22,1,.36,1)}
-.panel.collapsed{transform:translateX(-310px)}
-.brand{display:flex;align-items:center;gap:.5rem;font-weight:700;font-size:1.1rem;margin-bottom:.25rem}
-.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--accent)}
-.tagline{font-size:.72rem;color:var(--dim);margin-bottom:1.25rem}
-.ctl{margin-bottom:1rem}
-.ctl label{display:flex;justify-content:space-between;font-size:.72rem;color:var(--dim);margin-bottom:.4rem}
-.ctl label b{color:var(--text);font-weight:500;font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
-.palettes{display:flex;gap:.4rem;flex-wrap:wrap}
-.sw{width:34px;height:22px;border-radius:6px;cursor:pointer;border:2px solid transparent;transition:transform .25s,border-color .25s}
-.sw:hover{transform:scale(1.08)}
-.sw.active{border-color:#fff}
-.btns{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:1.25rem}
-button{font-family:inherit;font-size:.78rem;font-weight:500;padding:.55rem;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--text);cursor:pointer;transition:background .25s,transform .25s}
-button:hover{background:rgba(255,255,255,.1)}
-button:active{transform:scale(.97)}
-button.accent{background:var(--accent);border-color:var(--accent);color:#1a1208;font-weight:600;grid-column:1 / -1}
-.toggle{position:fixed;top:1.25rem;left:1.25rem;z-index:9;width:44px;height:44px;border-radius:12px;display:none;align-items:center;justify-content:center;background:var(--panel);backdrop-filter:blur(20px);border:1px solid var(--border)}
-.panel.collapsed + .toggle{display:flex}
-.hint{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);font-size:.7rem;color:var(--dim);z-index:8;pointer-events:none;text-align:center}
-.hint b{color:var(--accent)}
-.credit{position:fixed;bottom:1rem;right:1.25rem;font-size:.7rem;color:var(--dim);z-index:8}
-.credit a{color:var(--dim);text-decoration:none;border-bottom:1px solid var(--border)}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a0a0f}
+canvas{display:block;cursor:crosshair}
+.ui{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);display:flex;gap:.5rem;z-index:10}
+.btn{padding:.5rem 1.2rem;border:1px solid rgba(255,255,255,.12);border-radius:99px;background:rgba(10,10,15,.7);backdrop-filter:blur(16px);color:rgba(255,255,255,.6);font-family:system-ui,sans-serif;font-size:.8rem;cursor:pointer;transition:all .3s;user-select:none}
+.btn:hover{border-color:rgba(255,255,255,.3);color:#fff}
+.btn.active{border-color:rgba(139,92,246,.6);color:#c4b5fd;background:rgba(139,92,246,.12)}
+.mark{position:fixed;top:2rem;left:2rem;z-index:10;color:rgba(255,255,255,.12);font-family:system-ui;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;pointer-events:none}
+.hint{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:rgba(255,255,255,.18);font-family:system-ui;font-size:1.1rem;pointer-events:none;transition:opacity 2s}
+.hint.gone{opacity:0}
 </style>
 </head>
 <body>
-<canvas id="stage"></canvas>
-
-<div class="panel" id="panel">
-  <div class="brand"><span class="dot"></span>Driftfield</div>
-  <div class="tagline">Generative flow-field studio</div>
-
-  <div class="ctl">
-    <label>Particles <b id="vCount">1400</b></label>
-    <input type="range" id="count" min="200" max="4000" step="100" value="1400">
-  </div>
-  <div class="ctl">
-    <label>Flow scale <b id="vScale">1.4</b></label>
-    <input type="range" id="scale" min="0.4" max="4" step="0.1" value="1.4">
-  </div>
-  <div class="ctl">
-    <label>Speed <b id="vSpeed">1.2</b></label>
-    <input type="range" id="speed" min="0.2" max="4" step="0.1" value="1.2">
-  </div>
-  <div class="ctl">
-    <label>Trail length <b id="vTrail">96</b></label>
-    <input type="range" id="trail" min="80" max="100" step="1" value="96">
-  </div>
-  <div class="ctl">
-    <label>Line width <b id="vWidth">1.1</b></label>
-    <input type="range" id="width" min="0.4" max="3" step="0.1" value="1.1">
-  </div>
-  <div class="ctl">
-    <label>Palette</label>
-    <div class="palettes" id="palettes"></div>
-  </div>
-
-  <div class="btns">
-    <button id="pause">Pause</button>
-    <button id="clear">Clear</button>
-    <button id="randomize">Randomize</button>
-    <button id="newSeed">New field</button>
-    <button class="accent" id="export">Export PNG</button>
-  </div>
+<canvas id="c"></canvas>
+<div class="mark">Driftfield</div>
+<div class="hint" id="hint">move your cursor</div>
+<div class="ui">
+<button class="btn active" data-m="flow">Flow</button>
+<button class="btn" data-m="galaxy">Galaxy</button>
+<button class="btn" data-m="aurora">Aurora</button>
+<button class="btn" data-m="storm">Storm</button>
+<button class="btn" id="clr">Clear</button>
 </div>
-<div class="toggle" id="toggle">
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#f0f0f5" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
-</div>
-
-<div class="hint">Move your <b>mouse</b> to bend the field · drag a slider to retune</div>
-<div class="credit"><a href="https://github.com/byfproger/driftfield" target="_blank" rel="noopener">github.com/byfproger</a></div>
-
 <script>
-// ── Value noise (2D, smoothed, multi-octave) ─────────────────────
-// Lightweight self-contained noise so the project has zero dependencies.
-function makeNoise(seed){
-  const perm=new Uint8Array(512);
-  let s=seed>>>0;
-  const rng=()=> (s=(s*1664525+1013904223)>>>0)/4294967296;
-  const p=new Uint8Array(256);
-  for(let i=0;i<256;i++)p[i]=i;
-  for(let i=255;i>0;i--){const j=(rng()*(i+1))|0;[p[i],p[j]]=[p[j],p[i]];}
-  for(let i=0;i<512;i++)perm[i]=p[i&255];
-  const fade=t=>t*t*t*(t*(t*6-15)+10);
-  const lerp=(a,b,t)=>a+(b-a)*t;
-  const grad=(h,x,y)=>{const u=(h&1)?x:-x,v=(h&2)?y:-y;return u+v;};
-  return function(x,y){
-    const X=Math.floor(x)&255,Y=Math.floor(y)&255;
-    x-=Math.floor(x);y-=Math.floor(y);
-    const u=fade(x),v=fade(y);
-    const aa=perm[perm[X]+Y],ab=perm[perm[X]+Y+1];
-    const ba=perm[perm[X+1]+Y],bb=perm[perm[X+1]+Y+1];
-    return lerp(lerp(grad(aa,x,y),grad(ba,x-1,y),u),
-                lerp(grad(ab,x,y-1),grad(bb,x-1,y-1),u),v);
-  };
-}
-
-// ── Palettes ─────────────────────────────────────────────────────
-const PALETTES=[
-  {name:"Ember",bg:"#0a0a0f",colors:["#cf8047","#b15f2c","#e0a45a","#7a3b18","#f2c98a"]},
-  {name:"Aurora",bg:"#06080f",colors:["#51d6a0","#2c7fb1","#6366f1","#7ae0c8","#3aa3a3"]},
-  {name:"Bloom",bg:"#0c0810",colors:["#e05a7d","#c44dff","#8b5cf6","#ff9ec4","#5a2c7a"]},
-  {name:"Mono",bg:"#0a0a0a",colors:["#ffffff","#c8c8c8","#909090","#5a5a5a","#e8e8e8"]},
-  {name:"Ocean",bg:"#04070d",colors:["#2c7fb1","#1f4e6b","#51c5d6","#3aa3a3","#9ad6e0"]},
-];
-let palette=PALETTES[0];
-
-// ── Setup ────────────────────────────────────────────────────────
-const canvas=document.getElementById("stage");
-const ctx=canvas.getContext("2d",{alpha:false});
-const dpr=Math.min(window.devicePixelRatio||1,2);
-let W,H,noise,seed=Math.floor(Math.random()*1e6);
-const cfg={count:1400,scale:1.4,speed:1.2,trail:96,width:1.1};
-let particles=[];
-let mouse={x:-9999,y:-9999,active:false};
-let paused=false;
-
-function dims(){
-  let w=window.innerWidth||document.documentElement.clientWidth||0;
-  let h=window.innerHeight||document.documentElement.clientHeight||0;
-  if(!w||!h){w=1280;h=800;}   // fallback if layout size is unavailable
-  return {w,h};
-}
-function resize(){
-  const {w,h}=dims();
-  W=canvas.width=Math.floor(w*dpr);
-  H=canvas.height=Math.floor(h*dpr);
-  canvas.style.width=w+"px";canvas.style.height=h+"px";
-  paintBg();
-}
-function paintBg(){ctx.fillStyle=palette.bg;ctx.fillRect(0,0,W,H);}
-
-function color(){return palette.colors[(Math.random()*palette.colors.length)|0];}
-function spawn(){
-  return {x:Math.random()*W,y:Math.random()*H,c:color(),life:0,max:120+Math.random()*260};
-}
-function rebuild(){
-  particles=Array.from({length:cfg.count},spawn);
-}
-function reseed(){ seed=Math.floor(Math.random()*1e6); noise=makeNoise(seed); paintBg(); }
-
-noise=makeNoise(seed);
-resize();
-rebuild();
-addEventListener("resize",resize);
-
-// ── Animation ────────────────────────────────────────────────────
-function step(){
-  if(!paused){
-    // Fade previous frame slightly for painterly trails.
-    const fade=(100-cfg.trail)/100*0.5; // 0..0.1
-    if(fade>0){
-      ctx.globalAlpha=fade;ctx.fillStyle=palette.bg;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
-    }
-    const sc=cfg.scale/900;
-    ctx.lineWidth=cfg.width*dpr;
-    ctx.lineCap="round";
-    for(const p of particles){
-      let angle=noise(p.x*sc,p.y*sc)*Math.PI*3;
-      // Mouse bends the field locally.
-      if(mouse.active){
-        const dx=p.x-mouse.x*dpr,dy=p.y-mouse.y*dpr,d2=dx*dx+dy*dy;
-        const R=220*dpr;
-        if(d2<R*R){const d=Math.sqrt(d2)||1;angle+=Math.atan2(dy,dx)*(1-d/R)*1.6;}
-      }
-      const vx=Math.cos(angle)*cfg.speed*dpr,vy=Math.sin(angle)*cfg.speed*dpr;
-      ctx.strokeStyle=p.c;
-      ctx.beginPath();ctx.moveTo(p.x,p.y);
-      p.x+=vx;p.y+=vy;
-      ctx.lineTo(p.x,p.y);ctx.stroke();
-      p.life++;
-      if(p.life>p.max||p.x<0||p.x>W||p.y<0||p.y>H){
-        Object.assign(p,spawn());
-      }
-    }
-  }
-  requestAnimationFrame(step);
-}
-step();
-
-// ── Interaction ──────────────────────────────────────────────────
-addEventListener("mousemove",e=>{mouse.x=e.clientX;mouse.y=e.clientY;mouse.active=true;});
-addEventListener("mouseout",()=>mouse.active=false);
-
-function bind(id,key,fmt){
-  const el=document.getElementById(id),out=document.getElementById("v"+id[0].toUpperCase()+id.slice(1));
-  el.addEventListener("input",()=>{
-    cfg[key]=parseFloat(el.value);
-    if(out)out.textContent=fmt?fmt(cfg[key]):cfg[key];
-    if(key==="count")rebuild();
-  });
-}
-bind("count","count");bind("scale","scale",v=>v.toFixed(1));
-bind("speed","speed",v=>v.toFixed(1));bind("trail","trail");
-bind("width","width",v=>v.toFixed(1));
-
-// palette swatches
-const palEl=document.getElementById("palettes");
-PALETTES.forEach((pl,i)=>{
-  const sw=document.createElement("div");
-  sw.className="sw"+(i===0?" active":"");
-  sw.style.background=`linear-gradient(135deg,${pl.colors[0]},${pl.colors[2]||pl.colors[1]})`;
-  sw.title=pl.name;
-  sw.onclick=()=>{palette=pl;document.querySelectorAll('.sw').forEach(s=>s.classList.remove('active'));sw.classList.add('active');paintBg();particles.forEach(p=>p.c=color());};
-  palEl.appendChild(sw);
-});
-
-document.getElementById("pause").onclick=e=>{paused=!paused;e.target.textContent=paused?"Play":"Pause";};
-document.getElementById("clear").onclick=paintBg;
-document.getElementById("newSeed").onclick=reseed;
-document.getElementById("randomize").onclick=()=>{
-  palette=PALETTES[(Math.random()*PALETTES.length)|0];
-  document.querySelectorAll('.sw').forEach((s,i)=>s.classList.toggle('active',PALETTES[i]===palette));
-  cfg.scale=+(0.6+Math.random()*3).toFixed(1);document.getElementById("scale").value=cfg.scale;document.getElementById("vScale").textContent=cfg.scale;
-  cfg.speed=+(0.6+Math.random()*2.5).toFixed(1);document.getElementById("speed").value=cfg.speed;document.getElementById("vSpeed").textContent=cfg.speed;
-  reseed();particles.forEach(p=>p.c=color());
+const c=document.getElementById('c'),x=c.getContext('2d');
+let W,H,dp,mx={x:0,y:0,px:0,py:0,d:false,vx:0,vy:0},md='flow',ps=[],t=0;
+const N=6000,FA=.012;
+const PL={flow:[[139,92,246],[59,130,246],[16,185,129],[236,72,153]],galaxy:[[255,200,100],[255,150,50],[200,100,255],[100,180,255]],aurora:[[0,255,150],[0,200,255],[100,0,255],[0,255,200]],storm:[[255,255,255],[180,200,255],[100,150,255],[200,80,80]]};
+function rz(){dp=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dp;c.height=H*dp;c.style.width=W+'px';c.style.height=H+'px';x.setTransform(dp,0,0,dp,0,0)}
+rz();addEventListener('resize',()=>{rz();ip()});
+function mp(){return{x:Math.random()*W,y:Math.random()*H,vx:0,vy:0,l:Math.random()*200+100,ml:300,s:Math.random()*1.5+.5,ci:Math.floor(Math.random()*4)}}
+function ip(){ps=[];for(let i=0;i<N;i++)ps.push(mp())}
+ip();
+function n2(a,b){const n=Math.sin(a*12.9898+b*78.233)*43758.5453;return n-Math.floor(n)}
+function fb(a,b,o){let v=0,am=1,f=1;for(let i=0;i<o;i++){v+=am*(n2(a*f,b*f)-.5);am*=.5;f*=2}return v}
+const FF={
+flow:(px,py,t)=>{const s=.003,n1=fb(px*s+t*.1,py*s,4),a=n1*Math.PI*4,sp=.8+fb(px*s,py*s+t*.1,4)*1.2;return{vx:Math.cos(a)*sp,vy:Math.sin(a)*sp}},
+galaxy:(px,py,t)=>{const cx=W/2,cy=H/2,dx=px-cx,dy=py-cy,d=Math.sqrt(dx*dx+dy*dy)+1,a=Math.atan2(dy,dx)+.8/(d*.01+1)+t*.05,p=Math.max(0,1-d/(Math.min(W,H)*.5))*.3,sp=1.5+Math.sin(d*.02+t)*.5;return{vx:Math.cos(a)*sp-dx*p*.005,vy:Math.sin(a)*sp-dy*p*.005}},
+aurora:(px,py,t)=>{const w1=Math.sin(px*.005+t*.3)*2,w2=Math.cos(py*.003+t*.2)*1.5;return{vx:w2+fb(px*.002+t*.05,py*.002,3)*2,vy:w1+Math.sin(px*.01+t*.4)*.8-.5}},
+storm:(px,py,t)=>{const dx=px-W/2,dy=py-H/2,d=Math.sqrt(dx*dx+dy*dy)+1,a=Math.atan2(dy,dx)+2/(d*.005+.5),tb=fb(px*.004+t*.2,py*.004+t*.15,5)*3;return{vx:Math.cos(a+tb)*(2.5+tb),vy:Math.sin(a+tb)*(2.5+tb)}}
 };
-document.getElementById("export").onclick=()=>{
-  const a=document.createElement("a");
-  a.download="driftfield-"+seed+".png";
-  a.href=canvas.toDataURL("image/png");
-  a.click();
-};
-
-// collapse panel
-document.getElementById("toggle").onclick=()=>document.getElementById("panel").classList.remove("collapsed");
-// double-click canvas hides panel for a clean view
-canvas.addEventListener("dblclick",()=>document.getElementById("panel").classList.add("collapsed"));
+let hi=false;
+c.addEventListener('mousemove',e=>{if(!hi){document.getElementById('hint').classList.add('gone');hi=true}mx.px=mx.x;mx.py=mx.y;mx.x=e.clientX;mx.y=e.clientY;mx.vx=mx.x-mx.px;mx.vy=mx.y-mx.py});
+c.addEventListener('mousedown',()=>mx.d=true);c.addEventListener('mouseup',()=>mx.d=false);
+c.addEventListener('touchmove',e=>{e.preventDefault();if(!hi){document.getElementById('hint').classList.add('gone');hi=true}const tc=e.touches[0];mx.px=mx.x;mx.py=mx.y;mx.x=tc.clientX;mx.y=tc.clientY;mx.vx=mx.x-mx.px;mx.vy=mx.y-mx.py;mx.d=true},{passive:false});
+c.addEventListener('touchend',()=>mx.d=false);
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{md=b.dataset.m;document.querySelectorAll('[data-m]').forEach(z=>z.classList.remove('active'));b.classList.add('active')}));
+document.getElementById('clr').addEventListener('click',()=>{x.fillStyle='rgba(10,10,15,1)';x.fillRect(0,0,W,H);ip()});
+function render(ts){
+t=ts*.001;x.fillStyle=`rgba(10,10,15,${FA})`;x.fillRect(0,0,W,H);
+const ff=FF[md],pl=PL[md];
+for(let i=0;i<ps.length;i++){
+const p=ps[i],f=ff(p.x,p.y,t);p.vx+=f.vx*.15;p.vy+=f.vy*.15;
+const dx=mx.x-p.x,dy=mx.y-p.y,mD=Math.sqrt(dx*dx+dy*dy);
+if(mD<200){const fc=(1-mD/200)*(mx.d?3:.8);if(mx.d){p.vx+=dx/mD*fc;p.vy+=dy/mD*fc}else{p.vx-=dx/mD*fc*.3+mx.vx*fc*.05;p.vy-=dy/mD*fc*.3+mx.vy*fc*.05}}
+p.vx*=.96;p.vy*=.96;p.x+=p.vx;p.y+=p.vy;p.l--;
+if(p.l<=0||p.x<-20||p.x>W+20||p.y<-20||p.y>H+20){ps[i]=mp();continue}
+const lr=p.l/p.ml,al=Math.min(lr*2,1)*.7,sp=Math.sqrt(p.vx*p.vx+p.vy*p.vy),gl=Math.min(sp*.3,1),co=pl[p.ci];
+x.beginPath();x.arc(p.x,p.y,p.s*(.5+gl),0,Math.PI*2);x.fillStyle=`rgba(${co[0]},${co[1]},${co[2]},${al})`;x.fill();
+if(sp>1.5){x.beginPath();x.arc(p.x,p.y,p.s*2+gl*3,0,Math.PI*2);x.fillStyle=`rgba(${co[0]},${co[1]},${co[2]},${al*.15})`;x.fill()}}
+requestAnimationFrame(render)}
+requestAnimationFrame(render);
 </script>
 </body>
 </html>
